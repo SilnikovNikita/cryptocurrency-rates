@@ -1,0 +1,12 @@
+env: "local" #dev prod local
+kafka:
+  address:
+    - "kafka1:29091"
+    - "kafka2:29092"
+    - "kafka3:29093"
+  topics:
+    crypto_ticker_raw: "crypto.ticker.raw"
+    crypto_errors: "crypto.errors"
+provider:
+  baseUrl: "https://data-api.coindesk.com/index/cc/v1/latest/tick"
+  period: 10s

@@ -1,0 +1,40 @@
+﻿# Binaries
+bin/
+build/
+dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Coverage
+cover.*
+coverage/
+
+# Go
+vendor/
+go.work.sum
+
+# IDE / Editor
+.vscode/
+.idea/
+*.iml
+
+# Env files
+.env
+.env.*
+!*.example
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
