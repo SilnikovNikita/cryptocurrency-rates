@@ -1,4 +1,4 @@
-package domain
+package entities
 
 type Currency struct {
 	Symbol                      string

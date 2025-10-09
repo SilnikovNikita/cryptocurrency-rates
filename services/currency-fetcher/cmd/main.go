@@ -8,12 +8,13 @@ import (
 	"cryptocurrency_rates/services/currency-fetcher/internal/usecase"
 	"cryptocurrency_rates/services/currency-fetcher/internal/usecase/scheduler"
 	"cryptocurrency_rates/services/currency-fetcher/logger"
-	"fmt"
+	"os"
+	"os/signal"
 )
 
 func main() {
-	ctx := context.Background()
-	defer ctx.Done()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
 	cfg := config.LoadConfig()
 
@@ -26,7 +27,7 @@ func main() {
 		log.Error("Error initializing Kafka producer: ", err)
 	}
 
-	client, err := provider.NewClientAPI(cfg.ClientAPI.ApiKey, cfg.ClientAPI.BaseUrl, cfg.ClientAPI.Period)
+	client, err := provider.NewClientAPI(cfg.ClientAPI.ApiKey, cfg.ClientAPI.BaseUrl)
 	if err != nil {
 		log.Error("Error initializing ClientAPI client: ", err)
 	}
@@ -36,25 +37,27 @@ func main() {
 		log.Error("Error initializing Cryptocurrency-Fetcher: ", err)
 	}
 	//TODO Оптимизировать объявление и добавление валютных пар
-	_ = service.AddCurrencies("BTC-RUB")
-	period, err := service.GetPolling()
+	currencyPair := []string{"BTC-RUB"}
+	err = service.AddCurrencies(currencyPair)
 	if err != nil {
-		log.Error("Error initializing Cryptocurrency-Fetcher: ", err)
-		return
+		log.Error("Error add currencies to Cryptocurrency-Fetcher: ", err)
 	}
-	fmt.Println("Period", period)
+
+	period := cfg.Period
 	schedule := scheduler.NewScheduler(period, service.Execute)
 
 	schedule.Start(ctx)
 	log.Info("Service started")
-	
-	for {
+
+	exit := make(chan os.Signal, 1)
+	signal.Notify(exit, os.Interrupt)
+	go func() {
 		select {
-		case <-ctx.Done():
+		case err := <-exit:
+			cancel()
+			log.Error("Service exited with error: ", err)
 			return
-		default:
-
 		}
-
-	}
+	}()
+	<-ctx.Done()
 }

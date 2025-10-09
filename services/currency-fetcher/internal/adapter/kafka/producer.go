@@ -2,7 +2,7 @@ package kafka
 
 import (
 	"context"
-	"cryptocurrency_rates/pkg/domain"
+	"cryptocurrency_rates/services/entities"
 	"encoding/json"
 	"fmt"
 	"github.com/segmentio/kafka-go"
@@ -31,7 +31,7 @@ func (p *Producer) Close() error {
 	return p.producer.Close()
 }
 
-func (p *Producer) Produce(ctx context.Context, currency domain.Currency) error {
+func (p *Producer) Produce(ctx context.Context, currency entities.Currency) error {
 	data, err := json.Marshal(currency)
 	if err != nil {
 		return fmt.Errorf("error marshalling currency rates: %w", err)

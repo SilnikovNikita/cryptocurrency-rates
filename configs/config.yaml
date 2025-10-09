@@ -8,5 +8,6 @@ kafka:
     crypto_ticker_raw: "crypto.ticker.raw"
     crypto_errors: "crypto.errors"
 provider:
+  apiKey:
   baseUrl: "https://data-api.coindesk.com/index/cc/v1/latest/tick"
-  period: 10s
+period: 10s

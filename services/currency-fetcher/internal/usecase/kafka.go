@@ -2,9 +2,9 @@ package usecase
 
 import (
 	"context"
-	"cryptocurrency_rates/pkg/domain"
+	"cryptocurrency_rates/services/entities"
 )
 
 type KafkaProducer interface {
-	Produce(ctx context.Context, currency domain.Currency) error
+	Produce(ctx context.Context, currency entities.Currency) error
 }

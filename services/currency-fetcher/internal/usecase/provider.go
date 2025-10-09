@@ -2,12 +2,9 @@ package usecase
 
 import (
 	"context"
-	"cryptocurrency_rates/pkg/domain"
-	"time"
+	"cryptocurrency_rates/services/entities"
 )
 
 type Provider interface {
-	FetchCurrencies(ctx context.Context, currencyName ...string) ([]domain.Currency, error)
-	SetPolling(minute time.Duration) error
-	GetPolling() (time.Duration, error)
+	FetchCurrencies(ctx context.Context, currencyName []string) ([]entities.Currency, error)
 }

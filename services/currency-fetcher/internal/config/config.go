@@ -1,18 +1,18 @@
 package config
 
 import (
+	"github.com/ilyakaznacheev/cleanenv"
 	"log"
 	"os"
 	"strings"
 	"time"
-
-	"github.com/ilyakaznacheev/cleanenv"
 )
 
 type Config struct {
-	Env       string    `yaml:"env" env-default:"local" env-required:"true"`
-	Kafka     Kafka     `yaml:"kafka" env-required:"true"`
-	ClientAPI ClientAPI `yaml:"provider" env-required:"true"`
+	Env       string        `yaml:"env" env-default:"local" env-required:"true"`
+	Kafka     Kafka         `yaml:"kafka" env-required:"true"`
+	ClientAPI ClientAPI     `yaml:"provider" env-required:"true"`
+	Period    time.Duration `yaml:"period" env-required:"true"`
 }
 
 type Kafka struct {
@@ -26,9 +26,8 @@ type Topics struct {
 }
 
 type ClientAPI struct {
-	ApiKey  string        `yaml:"apiKey" env:"PROVIDER_API_KEY"`
-	BaseUrl string        `yaml:"baseUrl" env-required:"true"`
-	Period  time.Duration `yaml:"period" env-required:"true"`
+	ApiKey  string `yaml:"apiKey" env:"PROVIDER_API_KEY"`
+	BaseUrl string `yaml:"baseUrl" env-required:"true"`
 }
 
 func LoadConfig() *Config {

@@ -1,4 +1,4 @@
-package domain
+package models
 
 type APIResponse struct {
 	Data map[string]InstrumentData `json:"Data"`
