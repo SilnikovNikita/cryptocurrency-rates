@@ -1,3 +1,0 @@
-env: "local" #dev prod local
-storage:
-kafka:

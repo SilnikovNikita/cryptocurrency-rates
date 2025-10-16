@@ -2,18 +2,19 @@ package usecase
 
 import (
 	"context"
+	"cryptocurrency_rates/services/currency-fetcher/internal/usecase/ports"
 	"errors"
 	"fmt"
 )
 
 type Service struct {
-	provider       Provider
-	kafka          KafkaProducer
+	provider       ports.Provider
+	kafka          ports.KafkaProducer
 	listCurrencies []string
-	log            Logger
+	log            ports.Logger
 }
 
-func NewService(provider Provider, kafka KafkaProducer, log Logger) (*Service, error) {
+func NewService(provider ports.Provider, kafka ports.KafkaProducer, log ports.Logger) (*Service, error) {
 	listCurrencies := make([]string, 0, 50)
 
 	if provider == nil {

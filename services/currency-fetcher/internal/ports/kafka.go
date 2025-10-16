@@ -1,4 +1,4 @@
-package usecase
+package ports
 
 import (
 	"context"
