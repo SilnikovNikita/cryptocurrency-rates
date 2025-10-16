@@ -1,8 +1,8 @@
-package usecase
+package service
 
 import (
 	"context"
-	"cryptocurrency_rates/services/currency-fetcher/internal/usecase/ports"
+	"cryptocurrency_rates/services/currency-fetcher/internal/ports"
 	"errors"
 	"fmt"
 )

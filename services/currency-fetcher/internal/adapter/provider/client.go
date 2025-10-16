@@ -95,10 +95,11 @@ func (c *ClientApi) parseResponse(body []byte) ([]entities.Currency, error) {
 	}
 	var dataCurrency []entities.Currency
 	for _, data := range response.Data {
+		timestamp := time.Unix(data.VALUE_LAST_UPDATE_TS, 0).Format("2006-01-02 15:04:05-07")
 		dataValue := entities.Currency{
 			Symbol:                      data.INSTRUMENT,
 			Price:                       data.VALUE,
-			Timestamp:                   data.VALUE_LAST_UPDATE_TS,
+			Timestamp:                   timestamp,
 			CurrentDayLow:               data.CURRENT_DAY_LOW,
 			CurrentDayHigh:              data.CURRENT_DAY_HIGH,
 			CurrentHourChangePercentage: data.CURRENT_HOUR_CHANGE_PERCENTAGE,

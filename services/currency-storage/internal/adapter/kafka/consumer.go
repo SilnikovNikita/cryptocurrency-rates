@@ -4,59 +4,84 @@ import (
 	"context"
 	"cryptocurrency_rates/services/entities"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/segmentio/kafka-go"
-	"time"
 )
 
-type Producer struct {
-	producer    *kafka.Writer
+type Consumer struct {
+	consumer    *kafka.Reader
 	topicTicker string
-	topicError  string
 }
 
-func NewProducer(ctx context.Context, address []string, topicTicker string, topicError string) (*Producer, error) {
-	writer := &kafka.Writer{
-		Addr:     kafka.TCP(address...),
-		Balancer: &kafka.LeastBytes{},
+func NewConsumer(address []string, topicTicker string, consumerGroup string) (*Consumer, error) {
+	readerConfig := kafka.ReaderConfig{
+		Brokers:  address,
+		GroupID:  consumerGroup,
+		Topic:    topicTicker,
+		MaxBytes: 10e6,
 	}
-	return &Producer{
-		producer:    writer,
+	reader := kafka.NewReader(readerConfig)
+
+	return &Consumer{
+		consumer:    reader,
 		topicTicker: topicTicker,
-		topicError:  topicError,
 	}, nil
 }
 
-func (p *Producer) Close() error {
-	return p.producer.Close()
+func (p *Consumer) Close() error {
+	return p.consumer.Close()
 }
 
-func (p *Producer) Produce(ctx context.Context, currency entities.Currency) error {
-	method := "kafka.Produce"
-	data, err := json.Marshal(currency)
+func (p *Consumer) CunsumeCurrency(ctx context.Context) (<-chan entities.Currency, <-chan error) {
+	methodName := "Сonsumer.Сonsume"
+	currencyCh := make(chan entities.Currency)
+	errCh := make(chan error)
+
+	go func() {
+		defer close(currencyCh)
+		defer close(errCh)
+
+		for {
+			select {
+			case <-ctx.Done():
+				errCh <- ctx.Err()
+				return
+			default:
+				currency, err := p.consumeSingleMsg(ctx)
+				if err != nil {
+					if errors.Is(err, context.Canceled) {
+						errCh <- ctx.Err()
+						return
+					}
+					errCh <- fmt.Errorf("%s: %w", methodName, err)
+					continue
+				}
+				select {
+				case <-ctx.Done():
+					errCh <- ctx.Err()
+					return
+				case currencyCh <- currency:
+				}
+			}
+		}
+	}()
+
+	return currencyCh, errCh
+
+}
+
+func (p *Consumer) consumeSingleMsg(ctx context.Context) (entities.Currency, error) {
+	methodName := "Consumer.ConsumeSingleMsg"
+
+	msg, err := p.consumer.ReadMessage(ctx)
 	if err != nil {
-		return fmt.Errorf("error marshalling currency rates: %w, %s", err, method)
+		return entities.Currency{}, fmt.Errorf("err: %w", methodName, err)
 	}
 
-	message := kafka.Message{
-		Topic: p.topicTicker,
-		Key:   []byte(currency.Symbol),
-		Value: data,
-		Headers: []kafka.Header{
-			{
-				Key:   "content-type",
-				Value: []byte("application/json"),
-			},
-			{
-				Key:   "symbol",
-				Value: []byte(currency.Symbol),
-			},
-		},
-		Time: time.Now(),
+	var currency entities.Currency
+	if err := json.Unmarshal(msg.Value, &currency); err != nil {
+		return entities.Currency{}, fmt.Errorf("%s: failed to unmarshal message: %w", methodName, err)
 	}
-
-	if err := p.producer.WriteMessages(ctx, message); err != nil {
-		return fmt.Errorf("error writing to kafka: %w, %s", err, method)
-	}
-	return nil
+	return currency, nil
 }

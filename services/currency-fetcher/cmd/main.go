@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
+	"cryptocurrency_rates/pkg/config"
+	"cryptocurrency_rates/pkg/logger"
 	"cryptocurrency_rates/services/currency-fetcher/internal/adapter/kafka"
 	"cryptocurrency_rates/services/currency-fetcher/internal/adapter/provider"
-	"cryptocurrency_rates/services/currency-fetcher/internal/config"
-	"cryptocurrency_rates/services/currency-fetcher/internal/usecase"
-	"cryptocurrency_rates/services/currency-fetcher/internal/usecase/scheduler"
-	"cryptocurrency_rates/services/currency-fetcher/logger"
+	"cryptocurrency_rates/services/currency-fetcher/internal/adapter/scheduler"
+	"cryptocurrency_rates/services/currency-fetcher/internal/usecase/service"
 	"os"
 	"os/signal"
 )
@@ -26,25 +26,26 @@ func main() {
 	if err != nil {
 		log.Error("Error initializing Kafka producer: ", err)
 	}
+	defer producer.Close()
 
 	client, err := provider.NewClientAPI(cfg.ClientAPI.ApiKey, cfg.ClientAPI.BaseUrl)
 	if err != nil {
 		log.Error("Error initializing ClientAPI client: ", err)
 	}
 
-	service, err := usecase.NewService(client, producer, log)
+	serviceFetching, err := service.NewService(client, producer, log)
 	if err != nil {
 		log.Error("Error initializing Cryptocurrency-Fetcher: ", err)
 	}
 	//TODO Оптимизировать объявление и добавление валютных пар
 	currencyPair := []string{"BTC-RUB"}
-	err = service.AddCurrencies(currencyPair)
+	err = serviceFetching.AddCurrencies(currencyPair)
 	if err != nil {
 		log.Error("Error add currencies to Cryptocurrency-Fetcher: ", err)
 	}
 
 	period := cfg.Period
-	schedule := scheduler.NewScheduler(period, service.Execute)
+	schedule := scheduler.NewScheduler(period, serviceFetching.Execute)
 
 	schedule.Start(ctx)
 	log.Info("Service started")

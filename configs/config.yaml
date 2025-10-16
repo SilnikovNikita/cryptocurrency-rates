@@ -7,7 +7,9 @@ kafka:
   topics:
     crypto_ticker_raw: "crypto.ticker.raw"
     crypto_errors: "crypto.errors"
+  consumer_group:
+    storage: "crypto.storage"
 provider:
   apiKey:
   baseUrl: "https://data-api.coindesk.com/index/cc/v1/latest/tick"
-period: 10s
+period: 600s

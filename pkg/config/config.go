@@ -16,8 +16,9 @@ type Config struct {
 }
 
 type Kafka struct {
-	Address []string `yaml:"address" env-required:"true"`
-	Topics  Topics   `yaml:"topics" env-required:"true"`
+	Address       []string      `yaml:"address" env-required:"true"`
+	Topics        Topics        `yaml:"topics" env-required:"true"`
+	ConsumerGroup ConsumerGroup `yaml:"consumer_group" env-required:"false"`
 }
 
 type Topics struct {
@@ -25,12 +26,29 @@ type Topics struct {
 	CryptoErrors    string `yaml:"crypto_errors" env-required:"true"`
 }
 
+type ConsumerGroup struct {
+	Storage string `yaml:"storage" env-required:"true"`
+}
+
 type ClientAPI struct {
 	ApiKey  string `yaml:"apiKey" env:"PROVIDER_API_KEY"`
 	BaseUrl string `yaml:"baseUrl" env-required:"true"`
 }
 
-func LoadConfig() *Config {
+type Postgres struct {
+	Host     string `env:"POSTGRES_HOST" env-required:"true"`
+	Port     string `env:"POSTGRES_PORT" env-required:"true"`
+	Database string `env:"POSTGRES_DB" env-required:"true"`
+	User     string `env:"POSTGRES_USER" env-required:"true"`
+	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
+}
+
+type FullConfig struct {
+	Config
+	Postgres Postgres
+}
+
+func LoadConfig() *FullConfig {
 	configPath := os.Getenv("CONFIG_PATH")
 
 	if configPath == "" {
@@ -41,25 +59,35 @@ func LoadConfig() *Config {
 		log.Fatalf("CONFIG_PATH %s does not exist", configPath)
 	}
 
-	var config Config
+	var fullConfig FullConfig
 
-	if err := cleanenv.ReadConfig(configPath, &config); err != nil {
+	// Загружаем основную конфигурацию из YAML
+	if err := cleanenv.ReadConfig(configPath, &fullConfig.Config); err != nil {
 		log.Fatalf("Error reading config: %s", err)
 	}
 
-	if err := cleanenv.ReadEnv(&config); err != nil {
-		log.Fatalf("Error reading env: %s", err)
+	// Загружаем Postgres конфигурацию из env переменных
+	if err := cleanenv.ReadEnv(&fullConfig.Postgres); err != nil {
+		log.Fatalf("Error reading postgres env: %s", err)
 	}
+
+	// Загрузка API ключа из файла если нужно
 	if path := os.Getenv("PROVIDER_API_KEY_FILE"); path != "" {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			log.Fatalf("failed to read PROVIDER_API_KEY_FILE: %v", err)
 		}
-		config.ClientAPI.ApiKey = strings.TrimSpace(string(data))
-	}
-	if config.ClientAPI.ApiKey == "" {
-		log.Fatalf("missing PROVIDER_API_KEY")
+		fullConfig.ClientAPI.ApiKey = strings.TrimSpace(string(data))
 	}
 
-	return &config
+	// Загрузка пароля PostgreSQL из файла если нужно
+	if path := os.Getenv("POSTGRES_PASSWORD_FILE"); path != "" {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			log.Fatalf("failed to read POSTGRES_PASSWORD_FILE: %v", err)
+		}
+		fullConfig.Postgres.Password = strings.TrimSpace(string(data))
+	}
+
+	return &fullConfig
 }
