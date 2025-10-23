@@ -38,7 +38,7 @@ func main() {
 		log.Error("Error initializing Cryptocurrency-Fetcher: ", err)
 	}
 	//TODO Оптимизировать объявление и добавление валютных пар
-	currencyPair := []string{"BTC-RUB"}
+	currencyPair := []string{"BTC-RUB,ETH-USD,BTC-USD,ETH-RUB"}
 	err = serviceFetching.AddCurrencies(currencyPair)
 	if err != nil {
 		log.Error("Error add currencies to Cryptocurrency-Fetcher: ", err)

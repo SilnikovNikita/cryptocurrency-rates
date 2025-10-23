@@ -36,11 +36,11 @@ type ClientAPI struct {
 }
 
 type Postgres struct {
-	Host     string `env:"POSTGRES_HOST" env-required:"true"`
-	Port     string `env:"POSTGRES_PORT" env-required:"true"`
-	Database string `env:"POSTGRES_DB" env-required:"true"`
-	User     string `env:"POSTGRES_USER" env-required:"true"`
-	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
+	Host     string `env:"POSTGRES_HOST" env-default:"localhost"`
+	Port     string `env:"POSTGRES_PORT" env-default:"5432"`
+	Database string `env:"POSTGRES_DB" env-default:"postgres"`
+	User     string `env:"POSTGRES_USER" env-default:"postgres"`
+	Password string `env:"POSTGRES_PASSWORD" env-default:"postgres"`
 }
 
 type FullConfig struct {
@@ -71,7 +71,6 @@ func LoadConfig() *FullConfig {
 		log.Fatalf("Error reading postgres env: %s", err)
 	}
 
-	// Загрузка API ключа из файла если нужно
 	if path := os.Getenv("PROVIDER_API_KEY_FILE"); path != "" {
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -80,7 +79,6 @@ func LoadConfig() *FullConfig {
 		fullConfig.ClientAPI.ApiKey = strings.TrimSpace(string(data))
 	}
 
-	// Загрузка пароля PostgreSQL из файла если нужно
 	if path := os.Getenv("POSTGRES_PASSWORD_FILE"); path != "" {
 		data, err := os.ReadFile(path)
 		if err != nil {

@@ -126,7 +126,7 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ../../services/currency-storage/configs/migrations:/docker-entrypoint-initdb.d:ro
+      - ../../services/currency-storage/deployment/migrations:/docker-entrypoint-initdb.d:ro
     networks:
       - dev-net
     restart: unless-stopped
@@ -179,7 +179,7 @@ services:
       - dev-net
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "--raw", "incr", "ping" ]
+      test: [ "CMD", "cache-cli", "-a", "${REDIS_PASSWORD}", "--raw", "incr", "ping" ]
       interval: 30s
       timeout: 10s
       retries: 3

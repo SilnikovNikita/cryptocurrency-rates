@@ -6,5 +6,5 @@ import (
 )
 
 type Consumer interface {
-	CunsumeCurrency(ctx context.Context) (<-chan entities.Currency, <-chan error)
+	CunsumeCurrency(ctx context.Context) (<-chan []entities.Currency, <-chan error)
 }

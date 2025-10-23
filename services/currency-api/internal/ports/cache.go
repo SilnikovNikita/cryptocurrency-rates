@@ -6,6 +6,6 @@ import (
 )
 
 type Cache interface {
-	GetDataFromCache(ctx context.Context, currencyPair string) (entities.Currency, error)
-	UpdateDataToCache(ctx context.Context, currency entities.Currency) error
+	GetQuotesByPair(ctx context.Context, currencyPair string) (entities.Currency, error)
+	SetQuotesByPair(ctx context.Context, currency entities.Currency) error
 }

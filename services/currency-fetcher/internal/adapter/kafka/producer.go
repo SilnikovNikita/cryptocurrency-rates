@@ -43,7 +43,7 @@ func (p *Producer) Produce(ctx context.Context, currency entities.Currency) erro
 		Headers: []kafka.Header{
 			{
 				Key:   "content-type",
-				Value: []byte("application/json"),
+				Value: []byte("usecase/json"),
 			},
 			{
 				Key:   "symbol",

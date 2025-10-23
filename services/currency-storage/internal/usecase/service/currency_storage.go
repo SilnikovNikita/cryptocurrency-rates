@@ -32,13 +32,18 @@ func NewCryptocurrencyStorage(consumer ports.Consumer, db ports.Storage, log por
 	}, nil
 }
 
-func (s *CryptocurrencyStorage) SaveCurrency(ctx context.Context, currency entities.Currency) error {
+func (s *CryptocurrencyStorage) SaveCurrency(ctx context.Context, currency []entities.Currency) error {
 	const methodName = "CryptocurrencyStorage.SaveCurrency"
 	s.log.DebugContext(ctx, "Saving currency: ", methodName)
 
-	if (entities.Currency{}) == currency || currency.Symbol == "" {
-		s.log.Error("currency is required")
-		return fmt.Errorf("pair is required", methodName, currency)
+	if len(currency) == 0 {
+		return fmt.Errorf("empty currency list")
+	}
+	for _, v := range currency {
+		if (entities.Currency{}) == v || v.Symbol == "" {
+			s.log.Error("currency is required", v.Symbol)
+			return fmt.Errorf("pair is required", methodName, currency)
+		}
 	}
 
 	err := s.db.SaveCurrency(ctx, currency)
@@ -49,19 +54,19 @@ func (s *CryptocurrencyStorage) SaveCurrency(ctx context.Context, currency entit
 	return nil
 }
 
-func (s *CryptocurrencyStorage) GetCurrency(ctx context.Context, pair string) (models.CurrencyDbResponse, error) {
+func (s *CryptocurrencyStorage) GetCurrency(ctx context.Context, currencyPair string) (models.CurrencyDbResponse, error) {
 	const methodName = "CryptocurrencyStorage.GetCurrency"
 	s.log.DebugContext(ctx, "Getting currency from storage: ", methodName)
 
-	if pair == "" {
-		s.log.Error("pair is required", methodName, pair)
-		return models.CurrencyDbResponse{}, fmt.Errorf("pair is required", methodName, pair)
+	if currencyPair == "" {
+		s.log.Error("currencyPair is required", methodName, currencyPair)
+		return models.CurrencyDbResponse{}, fmt.Errorf("currencyPair is required", methodName, currencyPair)
 	}
 
-	currency, err := s.db.GetCurrency(ctx, pair)
+	currency, err := s.db.GetCurrency(ctx, currencyPair)
 	if err != nil {
-		s.log.Error("Error getting currency from storage: ", err, methodName, pair)
-		return models.CurrencyDbResponse{}, fmt.Errorf("error getting currency from storage", methodName, pair)
+		s.log.Error("Error getting currency from storage: ", err, methodName, currencyPair)
+		return models.CurrencyDbResponse{}, fmt.Errorf("error getting currency from storage", methodName, currencyPair)
 	}
 	return currency, nil
 }
@@ -88,6 +93,11 @@ func (s *CryptocurrencyStorage) ConsumeAndSaveDbCurrency(ctx context.Context) er
 				s.log.Error("currency channel closed")
 				return fmt.Errorf("currency channel closed")
 			}
+
+			if len(currency) == 0 {
+				continue
+			}
+
 			s.log.Debug("Received currency ", currency)
 			err := s.db.SaveCurrency(ctx, currency)
 			if err != nil {

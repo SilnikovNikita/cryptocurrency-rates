@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package grpcClient;
+
+option go_package = "services/currency-api/internal/adapter/provider/grpc-client/proto";
+
+service QuotesService {
+  rpc FetchDbByPair(FetchRequest) returns (CurrencyResponse);
+}
+
+message FetchRequest {
+  string pair = 1;
+}
+
+message CurrencyResponse {
+  string symbol = 1;
+  double current_price = 2;
+  double min_price = 3;
+  double max_price = 4;
+  double volatility_percent = 5;
+}

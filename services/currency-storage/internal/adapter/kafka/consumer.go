@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/segmentio/kafka-go"
+	"time"
 )
 
 type Consumer struct {
@@ -33,9 +34,9 @@ func (p *Consumer) Close() error {
 	return p.consumer.Close()
 }
 
-func (p *Consumer) CunsumeCurrency(ctx context.Context) (<-chan entities.Currency, <-chan error) {
+func (p *Consumer) CunsumeCurrency(ctx context.Context) (<-chan []entities.Currency, <-chan error) {
 	methodName := "Сonsumer.Сonsume"
-	currencyCh := make(chan entities.Currency)
+	currencyCh := make(chan []entities.Currency)
 	errCh := make(chan error)
 
 	go func() {
@@ -48,7 +49,7 @@ func (p *Consumer) CunsumeCurrency(ctx context.Context) (<-chan entities.Currenc
 				errCh <- ctx.Err()
 				return
 			default:
-				currency, err := p.consumeSingleMsg(ctx)
+				currency, err := p.consumeCurrenciesMsg(ctx)
 				if err != nil {
 					if errors.Is(err, context.Canceled) {
 						errCh <- ctx.Err()
@@ -71,17 +72,42 @@ func (p *Consumer) CunsumeCurrency(ctx context.Context) (<-chan entities.Currenc
 
 }
 
-func (p *Consumer) consumeSingleMsg(ctx context.Context) (entities.Currency, error) {
-	methodName := "Consumer.ConsumeSingleMsg"
+func (p *Consumer) consumeCurrenciesMsg(ctx context.Context) ([]entities.Currency, error) {
+	methodName := "Consumer.consumeCurrenciesMsg"
+	sizeBatch := 10
+	currencies := make([]entities.Currency, 0, sizeBatch)
 
-	msg, err := p.consumer.ReadMessage(ctx)
-	if err != nil {
-		return entities.Currency{}, fmt.Errorf("err: %w", methodName, err)
+	batchCtx, cancel := context.WithTimeout(ctx, 1*time.Second)
+	defer cancel()
+
+	for len(currencies) < sizeBatch {
+		msg, err := p.consumer.ReadMessage(batchCtx)
+		if err != nil {
+			if len(currencies) > 0 {
+				return currencies, nil
+			}
+
+			if errors.Is(err, context.DeadlineExceeded) {
+				return nil, nil
+			}
+			if errors.Is(err, context.Canceled) {
+				return nil, nil
+			}
+
+			return nil, fmt.Errorf("%s Error batching: %w", methodName, err)
+		}
+
+		var currency entities.Currency
+		if err := json.Unmarshal(msg.Value, &currency); err != nil {
+			return nil, fmt.Errorf("%s: failed to unmarshal message: %w", methodName, err)
+		}
+
+		currencies = append(currencies, currency)
+
+		if ctx.Err() != nil {
+			break
+		}
 	}
 
-	var currency entities.Currency
-	if err := json.Unmarshal(msg.Value, &currency); err != nil {
-		return entities.Currency{}, fmt.Errorf("%s: failed to unmarshal message: %w", methodName, err)
-	}
-	return currency, nil
+	return currencies, nil
 }
