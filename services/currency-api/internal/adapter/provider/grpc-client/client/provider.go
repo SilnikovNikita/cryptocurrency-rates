@@ -21,7 +21,7 @@ type GrpcQuotesProvider struct {
 	log    logger.Logger
 }
 
-func NewGrpcQuotesProvider(addr string, log logger.Logger) (*GrpcQuotesProvider, error) {
+func NewGrpcQuotesProvider(addr string, log *logger.Logger) (*GrpcQuotesProvider, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -45,7 +45,7 @@ func NewGrpcQuotesProvider(addr string, log logger.Logger) (*GrpcQuotesProvider,
 	return &GrpcQuotesProvider{
 		client,
 		conn,
-		log,
+		*log,
 	}, nil
 }
 
@@ -90,7 +90,7 @@ func (p *GrpcQuotesProvider) FetchDbByPair(ctx context.Context, pair string) (mo
 	return currency, nil
 }
 
-func createLoggingInterceptor(log logger.Logger) grpc.UnaryClientInterceptor {
+func createLoggingInterceptor(log *logger.Logger) grpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn,
 		invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 

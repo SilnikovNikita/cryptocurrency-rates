@@ -2,9 +2,9 @@ package ports
 
 import (
 	"context"
-	"cryptocurrency_rates/services/entities"
+	"cryptocurrency_rates/pkg/models"
 )
 
 type GrpcQuotesProvider interface {
-	FetchDbByPair(ctx context.Context, pair string) (entities.Currency, error)
+	FetchDbByPair(ctx context.Context, pair string) (models.CurrencyDbResponse, error)
 }

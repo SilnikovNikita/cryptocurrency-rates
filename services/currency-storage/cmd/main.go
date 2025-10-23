@@ -8,6 +8,7 @@ import (
 	"cryptocurrency_rates/services/currency-storage/internal/adapter/cron/jobs"
 	"cryptocurrency_rates/services/currency-storage/internal/adapter/kafka"
 	"cryptocurrency_rates/services/currency-storage/internal/adapter/postgres"
+	"cryptocurrency_rates/services/currency-storage/internal/delivery/grpc/server"
 	"cryptocurrency_rates/services/currency-storage/internal/usecase/service"
 	"cryptocurrency_rates/services/currency-storage/pkg"
 
@@ -60,10 +61,25 @@ func main() {
 
 	serviceStorage, err := service.NewCryptocurrencyStorage(consumer, db, log)
 
-	err = serviceStorage.ConsumeAndSaveDbCurrency(ctx)
+	go func() {
+		err = serviceStorage.ConsumeAndSaveDbCurrency(ctx)
+		if err != nil {
+			log.Error("Error initializing service Storage", err)
+			os.Exit(1)
+		}
+	}()
+
+	grpcServerConfig := server.Config{
+		Addr:             "0.0.0.0:8088",
+		CurrencyService:  serviceStorage,
+		Enablereflection: true,
+	}
+	grpcServer, err := server.NewGrpcServer(grpcServerConfig, log)
 	if err != nil {
-		log.Error("Error initializing service Storage", err)
-		os.Exit(1)
+		log.Error("Error initializing grpcServer", err)
+	}
+	if err := grpcServer.Start(); err != nil {
+		log.Error("Error starting grpcServer", err)
 	}
 
 	signalCh := make(chan os.Signal, 1)

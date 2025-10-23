@@ -53,7 +53,7 @@ func (db *CurrencyStorage) SaveCurrency(ctx context.Context, currencies []entiti
 }
 
 func (db *CurrencyStorage) GetCurrency(ctx context.Context, pair string) (models.CurrencyDbResponse, error) {
-	const method = "currencyStorage.GetCurrency"
+	const method = "currencyStorage.FetchDbByPair"
 	currencyDbResponse := models.CurrencyDbResponse{}
 
 	query := `

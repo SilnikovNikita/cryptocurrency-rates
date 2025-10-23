@@ -2,7 +2,7 @@ package cache
 
 import (
 	"context"
-	"cryptocurrency_rates/services/entities"
+	"cryptocurrency_rates/pkg/models"
 	"encoding/json"
 	"fmt"
 	"github.com/redis/go-redis/v9"
@@ -26,20 +26,20 @@ func NewRedisDb(addr, password string, ttl time.Duration) (*RedisDb, error) {
 	return &RedisDb{client: client, ttl: ttl}, nil
 }
 
-func (r *RedisDb) GetQuotesByPair(ctx context.Context, currencyPair string) (entities.Currency, error) {
+func (r *RedisDb) GetQuotesByPair(ctx context.Context, currencyPair string) (models.CurrencyDbResponse, error) {
 	val, err := r.client.Get(ctx, currencyPair).Result()
 	if err != nil {
-		return entities.Currency{}, fmt.Errorf("error fetching currency data from Redis: %w", err)
+		return models.CurrencyDbResponse{}, fmt.Errorf("error fetching currency data from Redis: %w", err)
 	}
-	var currency entities.Currency
+	var currency models.CurrencyDbResponse
 	err = json.Unmarshal([]byte(val), &currency)
 	if err != nil {
-		return entities.Currency{}, fmt.Errorf("error unmarshalling currency data from Redis: %w", err)
+		return models.CurrencyDbResponse{}, fmt.Errorf("error unmarshalling currency data from Redis: %w", err)
 	}
 	return currency, nil
 }
 
-func (r *RedisDb) SetQuotesByPair(ctx context.Context, currency entities.Currency) error {
+func (r *RedisDb) SetQuotesByPair(ctx context.Context, currency models.CurrencyDbResponse) error {
 	data, err := json.Marshal(currency)
 	if err != nil {
 		return fmt.Errorf("error marshalling currency data: %w", err)

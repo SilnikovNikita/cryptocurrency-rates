@@ -2,8 +2,8 @@ package usecase
 
 import (
 	"context"
+	"cryptocurrency_rates/pkg/models"
 	"cryptocurrency_rates/services/currency-api/internal/ports"
-	"cryptocurrency_rates/services/entities"
 	"fmt"
 	"golang.org/x/sync/singleflight"
 )
@@ -27,7 +27,7 @@ func NewCurrencyAPI(cache ports.Cache, log ports.Logger, grpcProvider ports.Grpc
 	return &CurrencyAPI{cache, log, grpcProvider}, nil
 }
 
-func (s *CurrencyAPI) getDataFromGrpcWithSingleflight(ctx context.Context, currencyPair string) (entities.Currency, error) {
+func (s *CurrencyAPI) getDataFromGrpcWithSingleflight(ctx context.Context, currencyPair string) (models.CurrencyDbResponse, error) {
 	const method = "service.getDataFromGrpcWithSingleflight"
 	var group singleflight.Group
 	result, err, _ := group.Do(currencyPair, func() (interface{}, error) {
@@ -38,28 +38,28 @@ func (s *CurrencyAPI) getDataFromGrpcWithSingleflight(ctx context.Context, curre
 		return data, nil
 	})
 	if err != nil {
-		return entities.Currency{}, fmt.Errorf("error fetching currency data from Db %s: %w", currencyPair, err, method)
+		return models.CurrencyDbResponse{}, fmt.Errorf("error fetching currency data from Db %s: %w", currencyPair, err, method)
 	}
-	return result.(entities.Currency), nil
+	return result.(models.CurrencyDbResponse), nil
 }
 
-func (s *CurrencyAPI) GetQuotesByPair(ctx context.Context, currencyPair string) (entities.Currency, error) {
+func (s *CurrencyAPI) GetQuotesByPair(ctx context.Context, currencyPair string) (models.CurrencyDbResponse, error) {
 	const method = "service.currency-api.GetQuotesByPair"
 	if currencyPair == "" {
 		s.log.Error("err currency pair is empty", method, currencyPair)
-		return entities.Currency{}, fmt.Errorf("currency pair is empty", method)
+		return models.CurrencyDbResponse{}, fmt.Errorf("currency pair is empty", method)
 	}
 
 	currency, err := s.cache.GetQuotesByPair(ctx, currencyPair)
-	if (entities.Currency{} == currency) || (err != nil) {
+	if (models.CurrencyDbResponse{} == currency) || (err != nil) {
 		currencyFromDb, err := s.getDataFromGrpcWithSingleflight(ctx, currencyPair)
-		if (entities.Currency{} == currencyFromDb) || (err != nil) {
-			return entities.Currency{}, fmt.Errorf("error fetching currency data from Db %s: %w", currencyPair, err, method)
+		if (models.CurrencyDbResponse{} == currencyFromDb) || (err != nil) {
+			return models.CurrencyDbResponse{}, fmt.Errorf("error fetching currency data from Db %s: %w", currencyPair, err, method)
 		}
 
 		err = s.cache.SetQuotesByPair(ctx, currencyFromDb)
 		if err != nil {
-			return entities.Currency{}, fmt.Errorf("error refresh cache currency %s: %w", currencyPair, err, method)
+			return models.CurrencyDbResponse{}, fmt.Errorf("error refresh cache currency %s: %w", currencyPair, err, method)
 		}
 		return currencyFromDb, nil
 	}

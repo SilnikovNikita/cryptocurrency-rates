@@ -33,7 +33,7 @@ func NewCryptocurrencyStorage(consumer ports.Consumer, db ports.Storage, log por
 }
 
 func (s *CryptocurrencyStorage) SaveCurrency(ctx context.Context, currency []entities.Currency) error {
-	const methodName = "CryptocurrencyStorage.SaveCurrency"
+	const methodName = "CryptocurrencyStorageService.SaveCurrency"
 	s.log.DebugContext(ctx, "Saving currency: ", methodName)
 
 	if len(currency) == 0 {
@@ -55,7 +55,7 @@ func (s *CryptocurrencyStorage) SaveCurrency(ctx context.Context, currency []ent
 }
 
 func (s *CryptocurrencyStorage) GetCurrency(ctx context.Context, currencyPair string) (models.CurrencyDbResponse, error) {
-	const methodName = "CryptocurrencyStorage.GetCurrency"
+	const methodName = "CryptocurrencyStorageService.FetchDbByPair"
 	s.log.DebugContext(ctx, "Getting currency from storage: ", methodName)
 
 	if currencyPair == "" {
@@ -72,7 +72,7 @@ func (s *CryptocurrencyStorage) GetCurrency(ctx context.Context, currencyPair st
 }
 
 func (s *CryptocurrencyStorage) DoesCurrencyExist(ctx context.Context, pair string) (bool, error) {
-	const methodName = "CryptocurrencyStorage.DoesCurrencyExist"
+	const methodName = "CryptocurrencyStorageService.DoesCurrencyExist"
 	s.log.DebugContext(ctx, "Getting currency from storage: ", methodName)
 	if pair == "" {
 		s.log.Error("pair is required", methodName, pair)
@@ -82,7 +82,7 @@ func (s *CryptocurrencyStorage) DoesCurrencyExist(ctx context.Context, pair stri
 }
 
 func (s *CryptocurrencyStorage) ConsumeAndSaveDbCurrency(ctx context.Context) error {
-	const methodName = "CryptocurrencyStorage.ConsumeCurrency"
+	const methodName = "CryptocurrencyStorageService.ConsumeCurrency"
 	s.log.DebugContext(ctx, "Getting currency from storage: ", methodName)
 
 	currencyCh, errCh := s.consumer.CunsumeCurrency(ctx)

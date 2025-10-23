@@ -206,6 +206,8 @@ services:
     build:
       context: ../..
       dockerfile: services/currency-storage/deployment/Dockerfile
+    ports:
+      - "8099:8088"
     depends_on:
       - kafka1
       - kafka2
@@ -220,6 +222,23 @@ services:
       - POSTGRES_PORT=${POSTGRES_PORT}
     volumes:
       - ../../configs:/configs:ro
+    networks:
+      - dev-net
+
+  currency-api:
+    container_name: currency-api
+    build:
+      context: ../..
+      dockerfile: services/currency-api/deployment/Dockerfile
+    ports:
+      - "8199:8099"
+    depends_on:
+      - redis
+    environment:
+      - CONFIG_PATH=/configs/config.yaml
+      - REDIS_PORT=${REDIS_PORT}
+    volumes:
+     - ../../configs:/configs:ro
     networks:
       - dev-net
 

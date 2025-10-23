@@ -5,6 +5,6 @@ import (
 	"cryptocurrency_rates/pkg/models"
 )
 
-type CryptocurrencyStorage interface {
+type CryptocurrencyStorageService interface {
 	GetCurrency(ctx context.Context, symbol string) (models.CurrencyDbResponse, error)
 }

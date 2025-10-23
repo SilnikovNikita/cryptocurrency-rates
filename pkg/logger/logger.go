@@ -68,3 +68,7 @@ func (l *Logger) DebugContext(ctx context.Context, msg string, args ...any) {
 func (l *Logger) ErrorContext(ctx context.Context, msg string, args ...any) {
 	l.Logger.ErrorContext(ctx, msg, args...)
 }
+
+func (l *Logger) Fatal(msg string, args ...any) {
+	l.Fatal(msg, args...)
+}
