@@ -1,5 +1,5 @@
 
-BEGIN
+BEGIN;
 -- Удаляем только те записи, которые будем пересчитывать
 DELETE FROM currency_daily_stats
 WHERE date = p_date;
